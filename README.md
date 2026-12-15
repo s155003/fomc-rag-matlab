@@ -15,16 +15,18 @@ LLM-extracted sentiment vs. actual next-meeting policy moves, 2000–2026:
 
 | Metric | Value |
 |---|---|
-| Meetings analyzed | 215 (2000–2026, incl. the two PDF-only releases) |
-| Corpus size | 12337 embedded text chunks |
+| Meetings analyzed | 215 (2000–2026, incl. the PDF-only 2008-06-25 release) |
+| Corpus size | 12342 embedded text chunks |
 | Spearman correlation (sentiment vs. next rate change) | **0.559** |
-| Directional hit rate on actual rate moves | **94.0% (63/67)** |
-| 3-class (cut/hold/hike) accuracy | **33.0%** |
-| Naive last-move baseline (directional) | 85.1% |
+| Directional hit rate on actual rate moves | **94.1% (64/68)** |
+| 3-class (cut/hold/hike) accuracy | **33.2%** |
+| Naive last-move baseline (directional) | 83.8% |
 
-Every number above can be recomputed from the committed
-`results/fomc_sentiment_scores.csv` by running `results/verify_metrics.m` —
-no database, API key, or pipeline re-run required. Scoring runs at
+Every metric above except corpus size (meetings evaluated, Spearman, hit rate,
+3-class accuracy, and the baseline) can be recomputed from the committed
+`results/fomc_sentiment_scores.csv` by running `results/verify_metrics.m`,
+with no database, API key, or pipeline re-run required. Corpus size comes from
+the full pipeline run (`step2_preprocess_and_embed.m`). Scoring runs at
 temperature 0 and records the exact serving model per score, so the
 metrics are reproducible.
 
@@ -71,9 +73,11 @@ Learning toolboxes), the all-MiniLM-L12-v2 support package, PostgreSQL with
 
 1. Create the database: `psql -U postgres -f sql/setup_database.sql`
    (existing v1 databases: run `sql/migrate_v2.sql` instead)
-2. Download rate data from FRED into `data/`:
+2. Rate data needs no manual step: the FRED series
    [DFEDTAR](https://fred.stlouisfed.org/series/DFEDTAR) and
-   [DFEDTARU](https://fred.stlouisfed.org/series/DFEDTARU) (full history)
+   [DFEDTARU](https://fred.stlouisfed.org/series/DFEDTARU) are committed in
+   `data/`, and step 4 refreshes them from FRED automatically when they are
+   older than the newest meeting.
 3. In MATLAB, set credentials each session:
 ```matlab
    setenv("FOMC_DB_PASSWORD", "your-postgres-password")

@@ -1,8 +1,10 @@
 # Raw scraped data - regenerate with step1
 data/raw/
 
-# FRED CSVs - download instructions in README
+# Other CSVs in data/ stay ignored; the two FRED rate series are committed
 data/*.csv
+!data/DFEDTAR.csv
+!data/DFEDTARU.csv
 
 # MATLAB autosaves
 *.asv

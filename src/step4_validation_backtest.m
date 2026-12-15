@@ -7,7 +7,9 @@
 % Dovish  (-) = leaning toward cutting rates / supporting growth
 %
 % Ground truth: FRED series DFEDTAR (through 2008-12-15) stitched with
-% DFEDTARU (from 2008-12-16). Download both CSVs into ../data/ - see README.
+% DFEDTARU (from 2008-12-16). Both CSVs are committed in ../data/; this
+% script refreshes them from FRED automatically when they are older than
+% the newest meeting in the corpus.
 %
 % Scoring runs at temperature 0 with the exact serving model recorded per
 % score, so the headline metrics are reproducible. Results are exported to
@@ -77,7 +79,10 @@ end
 
 %% 2) Join with actual rate decisions
 % Stitch pre-2008 single target (DFEDTAR) with post-2008 upper bound (DFEDTARU)
-rates = loadRateSeries(fullfile("..", "data"));
+dataDir = fullfile("..", "data");
+ensureFredSeries(dataDir, "DFEDTAR",  datetime(2008,12,15));   % series ended 2008
+ensureFredSeries(dataDir, "DFEDTARU", max(calendar));          % must cover newest meeting
+rates = loadRateSeries(dataDir);
 
 sent = fetch(conn, ...
     "SELECT meeting_date, hawkish_score, model_id, llm_rationale " + ...
@@ -106,6 +111,10 @@ for i = 1:numel(calendar) - 1
     nextChange(row) = (rAfter - rBefore) * 100;   % basis points
 end
 sent.next_change_bps = nextChange;
+
+% Naive baseline per meeting: direction of the most recent actual move
+% before it. Exported to the CSV so verify_metrics.m can recompute it.
+sent.last_move = naivePersistenceBaseline(sent.meeting_date, rates);
 
 fprintf("Pairing: %d calendar meetings, %d scored, %d unscored, " + ...
     "%d lacked rate data, last meeting has no successor.\n", ...
@@ -144,7 +153,7 @@ predCls   = sign(sent.hawkish_score(valid));
 predCls(abs(sent.hawkish_score(valid)) <= deadband) = 0;
 [C, order] = confusionmat(actualCls, predCls);
 
-lastMove = naivePersistenceBaseline(sent.meeting_date(valid), rates);
+lastMove = sent.last_move(valid);
 baseOk   = lastMove(actualCls ~= 0) == actualCls(actualCls ~= 0);
 
 fprintf("\n===== VALIDATION RESULTS =====\n");
@@ -166,6 +175,37 @@ title("LLM-extracted FOMC sentiment vs actual policy moves");
 grid on;
 
 %% Local functions
+function ensureFredSeries(dataDir, id, needThrough)
+% Use the committed CSV when it covers needThrough; otherwise try to refresh
+% it from FRED. A failed refresh falls back to the existing file with a
+% warning, and is only an error when there is no file at all.
+f = fullfile(dataDir, id + ".csv");
+if isfile(f)
+    T = readtable(f, detectImportOptions(f));
+    if max(T{:, 1}) >= needThrough, return; end
+end
+if ~isfolder(dataDir), mkdir(dataDir); end
+url = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=" + id;
+tmp = string(tempname) + ".csv";   % download aside so a failure cannot clobber f
+try
+    websave(tmp, url, weboptions(Timeout=30, UserAgent="Mozilla/5.0"));
+    movefile(tmp, f, "f");
+    fprintf("Downloaded %s from FRED.\n", id);
+catch err
+    if isfile(tmp), delete(tmp); end
+    if isfile(f)
+        warning("step4:fred", ...
+            "Could not refresh %s from FRED (%s). Using the existing %s, " + ...
+            "which ends before %s.", id, err.message, f, ...
+            string(needThrough, "yyyy-MM-dd"));
+    else
+        error("step4:fredMissing", ...
+            "Could not download %s from FRED (%s) and %s does not exist. " + ...
+            "Download it manually from %s", id, err.message, f, url);
+    end
+end
+end
+
 function rates = loadRateSeries(dataDir)
 % Robust FRED CSV import: detect options instead of assuming layout.
 optsOld = detectImportOptions(fullfile(dataDir, "DFEDTAR.csv"));

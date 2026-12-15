@@ -5,7 +5,7 @@
 %
 % Prerequisites (see README):
 %   - PostgreSQL running with the fomc_rag database (sql/setup_database.sql)
-%   - FRED CSVs (DFEDTAR.csv, DFEDTARU.csv) in ../data/
+%   - Internet access for the scrape and LLM calls (the FRED rate series are committed in ../data/)
 %   - Environment variables set for this session:
 %       setenv("FOMC_DB_PASSWORD", "...")
 %       setenv("ANTHROPIC_API_KEY", "sk-ant-...")
@@ -28,4 +28,4 @@ if RUN_EMBEDDING, step2_preprocess_and_embed;  end
 if RUN_RAG_DEMO,  step3_rag_query;             end
 if RUN_BACKTEST,  step4_validation_backtest;   end
 
-fprintf("\nPipeline complete.\n");
+fprintf("\nPipeline complete.\n");

@@ -5,7 +5,7 @@
 % Credentials come from the FOMC_DB_PASSWORD environment variable; nothing
 % is hardcoded here.
 %
-% Handles both the HTML minutes and the two PDF-only meetings; loads each
+% Handles both the HTML minutes and the PDF-only 2008-06-25 meeting; loads each
 % document's chunks in a single batched insert via a staging table.
 
 rawDir = fullfile("..", "data", "raw");

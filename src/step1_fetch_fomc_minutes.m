@@ -1,6 +1,6 @@
 %% STEP 1: Download FOMC meeting minutes from federalreserve.gov
-% Minutes are published as HTML pages (and, for two meetings in the current
-% range, PDF only: 2008-06-25 and 2012-10-23). Recent years live on the
+% Minutes are published as HTML pages (and, for one meeting in the current
+% range, PDF only: 2008-06-25). Recent years live on the
 % fomccalendars page; older years under /monetarypolicy/fomchistorical<year>.htm.
 %
 % Strategy: scrape the calendar/historical pages, extract minutes links in
@@ -33,7 +33,7 @@ for y = startYear:endYear
         % Minutes links come in three shapes:
         %   modern HTML:  .../fomcminutesYYYYMMDD.htm
         %   modern PDF:   .../fomcminutesYYYYMMDD.pdf  (only format for
-        %                 2008-06-25 and 2012-10-23)
+        %                 2008-06-25; other PDFs duplicate an HTML release)
         %   pre-2008:     /fomc/minutes/YYYYMMDD.htm
         newStyle = regexp(html, ...
             'href="([^"]*fomcminutes\d{8}[^"]*\.(?:htm|pdf))"', 'tokens');
@@ -53,18 +53,23 @@ end
 allLinks = unique(allLinks);
 
 % If a meeting is available as both .htm and .pdf, keep only the .htm.
+% Two-day meetings can be dated one day apart across formats (e.g. the
+% Oct 23-24, 2012 meeting is fomcminutes20121023.pdf but
+% fomcminutes20121024.htm), so match within one day, not on exact date.
 dateOf = @(s) regexp(s, '(?:fomcminutes|minutes/)(\d{8})', 'tokens', 'once');
 dates8 = strings(numel(allLinks), 1);
 for i = 1:numel(allLinks)
     t = dateOf(allLinks(i)); dates8(i) = t{1};
 end
+dt    = datetime(dates8, InputFormat="yyyyMMdd");
 isPdf = endsWith(allLinks, ".pdf");
 drop  = false(size(allLinks));
 for i = 1:numel(allLinks)
-    if isPdf(i) && any(dates8 == dates8(i) & ~isPdf)
+    if isPdf(i) && any(~isPdf & abs(dt - dt(i)) <= days(1))
         drop(i) = true;
     end
 end
+fprintf("Dropped %d PDF duplicates of HTML minutes.\n", sum(drop));
 allLinks = allLinks(~drop); dates8 = dates8(~drop); isPdf = isPdf(~drop);
 
 fprintf("Found %d minutes documents (%d html, %d pdf).\n", ...
