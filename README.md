@@ -15,7 +15,7 @@ LLM-extracted sentiment vs. actual next-meeting policy moves, 2000–2026:
 
 | Metric | Value |
 |---|---|
-| Meetings analyzed | 215 (2000–2026, incl. the PDF-only 2008-06-25 release) |
+| Meetings analyzed | 215 (2000–2026, incl. the PDF-only 2008-06-25 release; 214 evaluated, since the newest meeting has no following meeting yet) |
 | Corpus size | 12342 embedded text chunks |
 | Spearman correlation (sentiment vs. next rate change) | **0.559** |
 | Directional hit rate on actual rate moves | **94.1% (64/68)** |
